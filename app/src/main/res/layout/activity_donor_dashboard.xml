@@ -46,6 +46,26 @@
                 android:textSize="14sp"
                 android:layout_marginTop="8dp"/>
 
+            <TextView
+                android:id="@+id/tvTotalDonated"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Total Donated: ₹0.00"
+                android:textColor="@color/primary"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="12dp" />
+
+            <TextView
+                android:id="@+id/tvDonationCount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Donations Made: 0"
+                android:textColor="@color/text_secondary"
+                android:textSize="16sp"
+                android:layout_marginBottom="20dp" />
+
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

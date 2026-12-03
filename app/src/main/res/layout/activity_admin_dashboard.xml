@@ -26,6 +26,26 @@
         android:layout_marginTop="8dp"
         android:layout_marginBottom="30dp"/>
 
+    <TextView
+        android:id="@+id/tvTotalPlatformDonations"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Total Donations: ₹0.00"
+        android:textColor="@color/primary"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="12dp" />
+
+    <TextView
+        android:id="@+id/tvTotalDonationCount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Number of Donations: 0"
+        android:textColor="@color/text_secondary"
+        android:textSize="16sp"
+        android:layout_marginBottom="20dp" />
+
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -64,6 +84,15 @@
                 android:text="Manage Requests"
                 android:textAllCaps="false"
                 app:cornerRadius="12dp"/>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnViewDonations"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="View All Donations"
+                android:textColor="@color/white"
+                android:layout_marginTop="12dp"
+                app:backgroundTint="@color/primary"
+                app:cornerRadius="12dp" />
 
         </LinearLayout>
 

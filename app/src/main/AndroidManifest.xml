@@ -44,6 +44,25 @@
             android:exported="false"/>
 
 
+        <activity
+            android:name=".activities.BrowseRequestsActivity"
+            android:exported="false"/>
+
+
+        <activity
+            android:name=".activities.DonationActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".activities.DonationHistoryActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".activities.AdminDonationsActivity"
+            android:exported="false" />
+
+
+
 
         <activity
             android:name=".activities.MainActivity"

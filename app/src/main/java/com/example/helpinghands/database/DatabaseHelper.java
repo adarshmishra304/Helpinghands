@@ -339,4 +339,164 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         );
     }
 
+    public boolean recordDonation(int donorId, int requestId, double amount) {
+        SQLiteDatabase db = this.getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+        values.put("donor_id", donorId);
+        values.put("request_id", requestId);
+        values.put("amount", amount);
+        values.put("payment_status", "RECORDED");
+
+        long result = db.insert("donations", null, values);
+
+        return result != -1;
+    }
+
+
+
+    public Cursor getDonorDonationHistory(int donorId) {
+
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        return db.rawQuery(
+                "SELECT donations.donation_id, " +
+                        "donations.amount, " +
+                        "donations.donation_date, " +
+                        "donations.payment_status, " +
+                        "assistance_requests.title, " +
+                        "users.name " +
+                        "FROM donations " +
+                        "INNER JOIN assistance_requests " +
+                        "ON donations.request_id = assistance_requests.request_id " +
+                        "INNER JOIN users " +
+                        "ON assistance_requests.beneficiary_id = users.user_id " +
+                        "WHERE donations.donor_id = ? " +
+                        "ORDER BY donations.donation_id DESC",
+                new String[]{String.valueOf(donorId)}
+        );
+
+
+    }
+    public double getTotalDonated(int donorId) {
+
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT SUM(amount) FROM donations WHERE donor_id = ?",
+                new String[]{String.valueOf(donorId)}
+        );
+
+        double total = 0;
+
+        if (cursor.moveToFirst()) {
+            total = cursor.getDouble(0);
+        }
+
+        cursor.close();
+
+        return total;
+    }
+
+    public int getDonationCount(int donorId) {
+
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT COUNT(*) FROM donations WHERE donor_id = ?",
+                new String[]{String.valueOf(donorId)}
+        );
+
+        int count = 0;
+
+        if (cursor.moveToFirst()) {
+            count = cursor.getInt(0);
+        }
+
+        cursor.close();
+
+        return count;
+    }
+
+    public double getTotalPlatformDonations() {
+
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT SUM(amount) FROM donations",
+                null
+        );
+
+        double total = 0;
+
+        if (cursor.moveToFirst()) {
+            total = cursor.getDouble(0);
+        }
+
+        cursor.close();
+
+        return total;
+    }
+
+    public int getTotalDonationCount() {
+
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT COUNT(*) FROM donations",
+                null
+        );
+
+        int count = 0;
+
+        if (cursor.moveToFirst()) {
+            count = cursor.getInt(0);
+        }
+
+        cursor.close();
+
+        return count;
+    }
+
+
+    public Cursor getAllDonations() {
+
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        return db.rawQuery(
+                "SELECT donations.donation_id, " +
+                        "donations.amount, " +
+                        "donations.donation_date, " +
+                        "donations.payment_status, " +
+                        "users.name AS donor_name, " +
+                        "assistance_requests.title AS request_title " +
+                        "FROM donations " +
+                        "INNER JOIN users " +
+                        "ON donations.donor_id = users.user_id " +
+                        "INNER JOIN assistance_requests " +
+                        "ON donations.request_id = assistance_requests.request_id " +
+                        "ORDER BY donations.donation_id DESC",
+                null
+        );
+    }
+
+    public double getCollectedAmount(int requestId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT SUM(amount) FROM donations " +
+                        "WHERE request_id = ?",
+                new String[]{String.valueOf(requestId)}
+        );
+
+        double total = 0;
+
+        if (cursor.moveToFirst() && !cursor.isNull(0)) {
+            total = cursor.getDouble(0);
+        }
+
+        cursor.close();
+        return total;
+    }
+
 }

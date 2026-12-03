@@ -5,6 +5,10 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.content.Intent;
+
+import com.example.helpinghands.database.DatabaseHelper;
+import java.util.Locale;
 
 import com.example.helpinghands.R;
 import com.google.android.material.button.MaterialButton;
@@ -21,6 +25,10 @@ public class DonorDashboardActivity extends Activity {
 
     private BottomNavigationView bottomNavigation;
 
+    private TextView tvTotalDonated;
+    private TextView tvDonationCount;
+    private DatabaseHelper databaseHelper;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,6 +38,7 @@ public class DonorDashboardActivity extends Activity {
         bottomNavigation = findViewById(R.id.bottomNavigation);
         bottomNavigation.setSelectedItemId(R.id.nav_home);
 
+
         bottomNavigation.setOnItemSelectedListener(item -> {
 
             int itemId = item.getItemId();
@@ -38,21 +47,35 @@ public class DonorDashboardActivity extends Activity {
                 return true;
 
             } else if (itemId == R.id.nav_requests) {
-                Toast.makeText(this,
-                        "Browse assistance requests",
-                        Toast.LENGTH_SHORT).show();
+
+                Intent intent = new Intent(
+                        DonorDashboardActivity.this,
+                        BrowseRequestsActivity.class
+                );
+
+                intent.putExtra("USER_ID", userId);
+                startActivity(intent);
+
                 return true;
 
             } else if (itemId == R.id.nav_history) {
-                Toast.makeText(this,
-                        "Your donation history",
-                        Toast.LENGTH_SHORT).show();
-                return true;
 
+                Intent intent = new Intent(
+                        DonorDashboardActivity.this,
+                        DonationHistoryActivity.class
+                );
+
+                intent.putExtra("USER_ID", userId);
+
+                startActivity(intent);
+
+                return true;
             } else if (itemId == R.id.nav_profile) {
+
                 Toast.makeText(this,
                         "Your donor profile",
                         Toast.LENGTH_SHORT).show();
+
                 return true;
             }
 
@@ -60,7 +83,18 @@ public class DonorDashboardActivity extends Activity {
         });
 
 
+
+
+
         userId = getIntent().getIntExtra("USER_ID", -1);
+
+        databaseHelper = new DatabaseHelper(this);
+
+        tvTotalDonated = findViewById(R.id.tvTotalDonated);
+        tvDonationCount = findViewById(R.id.tvDonationCount);
+
+        loadDonationStats();
+
         userEmail = getIntent().getStringExtra("USER_EMAIL");
 
         tvGreeting = findViewById(R.id.tvGreeting);
@@ -69,10 +103,41 @@ public class DonorDashboardActivity extends Activity {
         tvGreeting.setText("Welcome, " +
                 (userEmail != null ? userEmail : "Donor"));
 
+
         btnExploreRequests.setOnClickListener(v -> {
-            Toast.makeText(this,
-                    "Verified assistance requests will appear here.",
-                    Toast.LENGTH_SHORT).show();
+
+            Intent intent = new Intent(
+                    DonorDashboardActivity.this,
+                    BrowseRequestsActivity.class
+            );
+
+            intent.putExtra("USER_ID", userId);
+            startActivity(intent);
         });
+
+    }
+    private void loadDonationStats() {
+
+        double total = databaseHelper.getTotalDonated(userId);
+
+        int count = databaseHelper.getDonationCount(userId);
+
+        tvTotalDonated.setText(
+                String.format(Locale.getDefault(),
+                        "Total Donated: ₹%.2f", total)
+        );
+
+        tvDonationCount.setText(
+                "Donations Made: " + count
+        );
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+
+        if (databaseHelper != null && tvTotalDonated != null) {
+            loadDonationStats();
+        }
     }
 }
