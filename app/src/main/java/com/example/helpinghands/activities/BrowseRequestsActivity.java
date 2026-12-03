@@ -8,6 +8,8 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import android.widget.ProgressBar;
+
 import android.content.Intent;
 import android.widget.Button;
 
@@ -138,6 +140,49 @@ public class BrowseRequestsActivity extends Activity {
         status.setTypeface(null, android.graphics.Typeface.BOLD);
 
         content.addView(status);
+
+        double collected = databaseHelper.getCollectedAmount(requestId);
+
+        TextView tvCollected = new TextView(this);
+        tvCollected.setText(String.format(
+                Locale.getDefault(),
+                "Collected: ₹%.2f / ₹%.2f",
+                collected,
+                amount
+        ));
+        tvCollected.setTextSize(14);
+        tvCollected.setTextColor(getColor(R.color.text_secondary));
+        content.addView(tvCollected);
+
+        int progress = amount > 0
+                ? (int) Math.min(100, (collected / amount) * 100)
+                : 0;
+
+        ProgressBar progressBar = new ProgressBar(
+                this,
+                null,
+                android.R.attr.progressBarStyleHorizontal
+        );
+
+        progressBar.setMax(100);
+        progressBar.setProgress(progress);
+
+        LinearLayout.LayoutParams progressParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(10)
+                );
+
+        progressParams.bottomMargin = dp(8);
+        progressBar.setLayoutParams(progressParams);
+        content.addView(progressBar);
+
+        TextView tvProgress = new TextView(this);
+        tvProgress.setText(progress + "% funded");
+        tvProgress.setTextSize(12);
+        tvProgress.setTextColor(getColor(R.color.success));
+        content.addView(tvProgress);
+
 
         Button btnDonate = new Button(this);
         btnDonate.setText("Donate");
