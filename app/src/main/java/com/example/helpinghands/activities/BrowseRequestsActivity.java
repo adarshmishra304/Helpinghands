@@ -184,25 +184,38 @@ public class BrowseRequestsActivity extends Activity {
         content.addView(tvProgress);
 
 
-        Button btnDonate = new Button(this);
-        btnDonate.setText("Donate");
+        if (collected >= amount) {
 
-        btnDonate.setOnClickListener(v -> {
-            Intent intent = new Intent(
-                    BrowseRequestsActivity.this,
-                    DonationActivity.class
-            );
+            TextView tvFullyFunded = new TextView(this);
+            tvFullyFunded.setText("FULLY FUNDED");
+            tvFullyFunded.setTextSize(14);
+            tvFullyFunded.setTextColor(getColor(R.color.success));
+            tvFullyFunded.setTypeface(null, android.graphics.Typeface.BOLD);
 
-            int donorId = getIntent().getIntExtra("USER_ID", -1);
+            content.addView(tvFullyFunded);
 
-            intent.putExtra("USER_ID", donorId);
-            intent.putExtra("REQUEST_ID", requestId);
+        } else {
 
-            startActivity(intent);
-        });
+            Button btnDonate = new Button(this);
+            btnDonate.setText("Donate");
 
-        content.addView(btnDonate);
+            btnDonate.setOnClickListener(v -> {
 
+                Intent intent = new Intent(
+                        BrowseRequestsActivity.this,
+                        DonationActivity.class
+                );
+
+                int donorId = getIntent().getIntExtra("USER_ID", -1);
+
+                intent.putExtra("USER_ID", donorId);
+                intent.putExtra("REQUEST_ID", requestId);
+
+                startActivity(intent);
+            });
+
+            content.addView(btnDonate);
+        }
         card.addView(content);
         requestsContainer.addView(card);
     }

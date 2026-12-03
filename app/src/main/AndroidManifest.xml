@@ -61,7 +61,9 @@
             android:name=".activities.AdminDonationsActivity"
             android:exported="false" />
 
-
+        <activity
+            android:name=".activities.ProfileActivity"
+            android:exported="false" />
 
 
         <activity

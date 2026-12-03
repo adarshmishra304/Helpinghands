@@ -79,6 +79,9 @@ public class MyRequestsActivity extends Activity {
                 String title = cursor.getString(
                         cursor.getColumnIndexOrThrow("title"));
 
+                int requestId = cursor.getInt(
+                        cursor.getColumnIndexOrThrow("request_id"));
+
                 String description = cursor.getString(
                         cursor.getColumnIndexOrThrow("description"));
 
@@ -91,14 +94,23 @@ public class MyRequestsActivity extends Activity {
                 String date = cursor.getString(
                         cursor.getColumnIndexOrThrow("created_at"));
 
-                addRequestCard(title, description, amount, status, date);
+                addRequestCard(
+                        requestId,
+                        title,
+                        description,
+                        amount,
+                        status,
+                        date
+                );
             }
         } finally {
             cursor.close();
         }
     }
 
+
     private void addRequestCard(
+            int requestId,
             String title,
             String description,
             double amount,
@@ -148,7 +160,60 @@ public class MyRequestsActivity extends Activity {
 
         content.addView(titleView);
         content.addView(descriptionView);
+
         content.addView(amountView);
+
+        double collected =
+                databaseHelper.getCollectedAmount(requestId);
+
+        TextView collectedView = createText(
+                String.format(
+                        Locale.getDefault(),
+                        "Collected: ₹%.2f / ₹%.2f",
+                        collected,
+                        amount
+                ),
+                14,
+                R.color.text_secondary,
+                true
+        );
+
+        content.addView(collectedView);
+
+        int progress = amount > 0
+                ? (int) Math.min(100, (collected / amount) * 100)
+                : 0;
+
+        android.widget.ProgressBar progressBar =
+                new android.widget.ProgressBar(
+                        this,
+                        null,
+                        android.R.attr.progressBarStyleHorizontal
+                );
+
+        progressBar.setMax(100);
+        progressBar.setProgress(progress);
+
+        LinearLayout.LayoutParams progressParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(10)
+                );
+
+        progressParams.bottomMargin = dp(8);
+        progressBar.setLayoutParams(progressParams);
+
+        content.addView(progressBar);
+
+        TextView progressView = createText(
+                progress + "% funded",
+                12,
+                R.color.success,
+                true
+        );
+
+        content.addView(progressView);
+
         content.addView(statusView);
         content.addView(dateView);
 

@@ -8,6 +8,11 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import android.content.Intent;
+import android.app.AlertDialog;
+import android.widget.Button;
+
+
 import com.example.helpinghands.R;
 import com.example.helpinghands.database.DatabaseHelper;
 import com.google.android.material.card.MaterialCardView;
@@ -71,6 +76,9 @@ public class DonationHistoryActivity extends Activity {
         try {
             while (cursor.moveToNext()) {
 
+                int donationId = cursor.getInt(
+                        cursor.getColumnIndexOrThrow("donation_id"));
+
                 String title = cursor.getString(
                         cursor.getColumnIndexOrThrow("title"));
 
@@ -87,6 +95,7 @@ public class DonationHistoryActivity extends Activity {
                         cursor.getColumnIndexOrThrow("payment_status"));
 
                 addDonationCard(
+                        donationId,
                         title,
                         beneficiary,
                         amount,
@@ -100,6 +109,7 @@ public class DonationHistoryActivity extends Activity {
     }
 
     private void addDonationCard(
+            int donationId,
             String title,
             String beneficiary,
             double amount,
@@ -143,6 +153,64 @@ public class DonationHistoryActivity extends Activity {
         addText(content,
                 "Status: " + status,
                 14, R.color.success, true);
+
+        addText(
+                content,
+                "Receipt No: HH-" + donationId,
+                14,
+                R.color.primary,
+                true
+        );
+
+        Button btnViewReceipt = new Button(this);
+        btnViewReceipt.setText("View Receipt");
+
+        btnViewReceipt.setOnClickListener(v -> {
+            String receipt =
+                    "Helping Hands - Donation Receipt\n\n" +
+                            "Receipt No: HH-" + donationId + "\n" +
+                            "Beneficiary: " + beneficiary + "\n" +
+                            "Request: " + title + "\n" +
+                            String.format(Locale.getDefault(),
+                                    "Amount: ₹%.2f\n", amount) +
+                            "Date: " + date + "\n" +
+                            "Status: " + status;
+
+            new AlertDialog.Builder(this)
+                    .setTitle("Donation Receipt")
+                    .setMessage(receipt)
+                    .setPositiveButton("Close", null)
+                    .show();
+        });
+
+        content.addView(btnViewReceipt);
+
+        Button btnShareReceipt = new Button(this);
+        btnShareReceipt.setText("Share Receipt");
+
+        btnShareReceipt.setOnClickListener(v -> {
+            String receipt =
+                    "HELPING HANDS - DONATION RECEIPT\n\n" +
+                            "Receipt No: HH-" + donationId + "\n" +
+                            "Beneficiary: " + beneficiary + "\n" +
+                            "Request: " + title + "\n" +
+                            String.format(Locale.getDefault(),
+                                    "Amount: ₹%.2f\n", amount) +
+                            "Date: " + date + "\n" +
+                            "Status: " + status + "\n\n" +
+                            "Thank you for supporting Helping Hands.";
+
+            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+            shareIntent.setType("text/plain");
+            shareIntent.putExtra(Intent.EXTRA_SUBJECT,
+                    "Helping Hands Donation Receipt");
+            shareIntent.putExtra(Intent.EXTRA_TEXT, receipt);
+
+            startActivity(Intent.createChooser(
+                    shareIntent, "Share Donation Receipt"));
+        });
+
+        content.addView(btnShareReceipt);
 
         card.addView(content);
         donationsContainer.addView(card);

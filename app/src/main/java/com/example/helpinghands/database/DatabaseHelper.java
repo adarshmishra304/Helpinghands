@@ -340,17 +340,76 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public boolean recordDonation(int donorId, int requestId, double amount) {
+
         SQLiteDatabase db = this.getWritableDatabase();
+        db.beginTransaction();
 
-        ContentValues values = new ContentValues();
-        values.put("donor_id", donorId);
-        values.put("request_id", requestId);
-        values.put("amount", amount);
-        values.put("payment_status", "RECORDED");
+        try {
+            if (amount <= 0 || Double.isNaN(amount)
+                    || Double.isInfinite(amount)) {
+                return false;
+            }
 
-        long result = db.insert("donations", null, values);
+            double targetAmount;
+            double collectedAmount;
 
-        return result != -1;
+            Cursor requestCursor = db.rawQuery(
+                    "SELECT amount_needed, status FROM assistance_requests WHERE request_id = ?",
+                    new String[]{String.valueOf(requestId)}
+            );
+
+            try {
+                if (!requestCursor.moveToFirst()) {
+                    return false;
+                }
+
+                targetAmount = requestCursor.getDouble(0);
+
+                String requestStatus = requestCursor.getString(1);
+
+                if (!"APPROVED".equalsIgnoreCase(requestStatus)) {
+                    return false;
+                }
+            } finally {
+                requestCursor.close();
+            }
+
+            Cursor donationCursor = db.rawQuery(
+                    "SELECT COALESCE(SUM(amount), 0) FROM donations WHERE request_id = ?",
+                    new String[]{String.valueOf(requestId)}
+            );
+
+            try {
+                donationCursor.moveToFirst();
+                collectedAmount = donationCursor.getDouble(0);
+            } finally {
+                donationCursor.close();
+            }
+
+            double remainingAmount = targetAmount - collectedAmount;
+
+            if (remainingAmount <= 0 || amount > remainingAmount) {
+                return false;
+            }
+
+            ContentValues values = new ContentValues();
+            values.put("donor_id", donorId);
+            values.put("request_id", requestId);
+            values.put("amount", amount);
+            values.put("payment_status", "RECORDED");
+
+            long result = db.insert("donations", null, values);
+
+            if (result == -1) {
+                return false;
+            }
+
+            db.setTransactionSuccessful();
+            return true;
+
+        } finally {
+            db.endTransaction();
+        }
     }
 
 
@@ -497,6 +556,37 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         cursor.close();
         return total;
+    }
+
+    public double getRequestTargetAmount(int requestId) {
+
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT amount_needed FROM assistance_requests WHERE request_id = ?",
+                new String[]{String.valueOf(requestId)}
+        );
+
+        double amount = 0;
+
+        try {
+            if (cursor.moveToFirst()) {
+                amount = cursor.getDouble(0);
+            }
+        } finally {
+            cursor.close();
+        }
+
+        return amount;
+    }
+
+    public Cursor getUserDetails(int userId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        return db.rawQuery(
+                "SELECT name, email, phone, role FROM users WHERE user_id = ?",
+                new String[]{String.valueOf(userId)}
+        );
     }
 
 }

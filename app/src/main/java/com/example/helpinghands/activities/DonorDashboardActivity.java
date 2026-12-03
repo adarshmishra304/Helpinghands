@@ -72,9 +72,14 @@ public class DonorDashboardActivity extends Activity {
                 return true;
             } else if (itemId == R.id.nav_profile) {
 
-                Toast.makeText(this,
-                        "Your donor profile",
-                        Toast.LENGTH_SHORT).show();
+
+                Intent profileIntent = new Intent(
+                        DonorDashboardActivity.this,
+                        ProfileActivity.class
+                );
+
+                profileIntent.putExtra("USER_ID", userId);
+                startActivity(profileIntent);
 
                 return true;
             }

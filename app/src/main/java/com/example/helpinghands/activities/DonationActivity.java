@@ -97,10 +97,40 @@ public class DonationActivity extends AppCompatActivity {
 
             finish();
         } else {
+            showDonationError(amount);
+        }
+    }
+
+    private void showDonationError(double amount) {
+
+        double target = databaseHelper.getRequestTargetAmount(requestId);
+        double collected = databaseHelper.getCollectedAmount(requestId);
+
+        double remaining = target - collected;
+
+        if (remaining <= 0) {
             Toast.makeText(
                     this,
-                    "Unable to record donation",
-                    Toast.LENGTH_SHORT
+                    "This request is already fully funded.",
+                    Toast.LENGTH_LONG
+            ).show();
+
+        } else if (amount > remaining) {
+            Toast.makeText(
+                    this,
+                    String.format(
+                            Locale.getDefault(),
+                            "Only ₹%.2f remaining for this request.",
+                            remaining
+                    ),
+                    Toast.LENGTH_LONG
+            ).show();
+
+        } else {
+            Toast.makeText(
+                    this,
+                    "Unable to record donation. Please try again.",
+                    Toast.LENGTH_LONG
             ).show();
         }
     }
