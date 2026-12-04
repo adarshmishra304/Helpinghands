@@ -3,14 +3,17 @@ package com.example.helpinghands.activities;
 
 import android.app.Activity;
 import android.database.Cursor;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import com.example.helpinghands.R;
 import com.example.helpinghands.database.DatabaseHelper;
+import com.example.helpinghands.utils.ProofStorage;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 
@@ -81,9 +84,19 @@ public class ManageRequestsActivity extends Activity {
                 String email = cursor.getString(
                         cursor.getColumnIndexOrThrow("email"));
 
+                String proofPath = cursor.getString(
+                        cursor.getColumnIndexOrThrow("proof_path"));
+
+                String proofName = cursor.getString(
+                        cursor.getColumnIndexOrThrow("proof_name"));
+
+                String proofMime = cursor.getString(
+                        cursor.getColumnIndexOrThrow("proof_mime"));
+
                 addRequestCard(
                         requestId, title, description,
-                        amount, status, beneficiary, email
+                        amount, status, beneficiary, email,
+                        proofPath, proofName, proofMime
                 );
             }
         } finally {
@@ -98,7 +111,10 @@ public class ManageRequestsActivity extends Activity {
             double amount,
             String status,
             String beneficiary,
-            String email) {
+            String email,
+            String proofPath,
+            String proofName,
+            String proofMime) {
 
         MaterialCardView card = new MaterialCardView(this);
 
@@ -133,10 +149,19 @@ public class ManageRequestsActivity extends Activity {
         addText(content, "Status: " + status,
                 14, R.color.accent, true);
 
+        boolean hasProof = proofPath != null;
+        addProofSection(content, proofPath, proofName, proofMime);
+
         if ("PENDING".equalsIgnoreCase(status)) {
 
             MaterialButton btnApprove = new MaterialButton(this);
             btnApprove.setText("Approve");
+
+            // A request without proof cannot be approved, only rejected
+            if (!hasProof) {
+                btnApprove.setEnabled(false);
+                btnApprove.setText("Approve (proof required)");
+            }
 
             MaterialButton btnReject = new MaterialButton(this);
             btnReject.setText("Reject");
@@ -153,6 +178,55 @@ public class ManageRequestsActivity extends Activity {
 
         card.addView(content);
         requestsContainer.addView(card);
+    }
+
+    private void addProofSection(
+            LinearLayout parent,
+            String proofPath,
+            String proofName,
+            String proofMime) {
+
+        if (proofPath == null) {
+            addText(parent, "Proof: Not attached",
+                    14, R.color.error, true);
+            return;
+        }
+
+        addText(parent, "Proof: " + (proofName != null ? proofName : "Document"),
+                14, R.color.success, true);
+
+        if (ProofStorage.isImage(proofMime)) {
+            Bitmap thumbnail = ProofStorage.loadThumbnail(proofPath, dp(320));
+
+            if (thumbnail != null) {
+                ImageView imageView = new ImageView(this);
+                imageView.setImageBitmap(thumbnail);
+                imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                imageView.setContentDescription("Proof document preview");
+
+                LinearLayout.LayoutParams params =
+                        new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                dp(180)
+                        );
+                params.bottomMargin = dp(9);
+                imageView.setLayoutParams(params);
+
+                imageView.setOnClickListener(v ->
+                        ProofStorage.openProof(this, proofPath, proofMime));
+
+                parent.addView(imageView);
+            }
+        }
+
+        MaterialButton btnViewProof = new MaterialButton(
+                this, null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        btnViewProof.setText("View Proof");
+        btnViewProof.setOnClickListener(v ->
+                ProofStorage.openProof(this, proofPath, proofMime));
+
+        parent.addView(btnViewProof);
     }
 
     private void addText(
@@ -191,6 +265,13 @@ public class ManageRequestsActivity extends Activity {
                 status,
                 "Request " + status.toLowerCase()
         );
+
+        if (!updated && "APPROVED".equals(status)) {
+            Toast.makeText(this,
+                    "Cannot approve a request without a proof document",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
 
         if (updated) {
             Toast.makeText(this,

@@ -13,7 +13,8 @@ import java.security.NoSuchAlgorithmException;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "HelpingHands.db";
-    private static final int DATABASE_VERSION = 1;
+    // v2: added proof document columns to assistance_requests
+    private static final int DATABASE_VERSION = 2;
 
     // Users table
     public static final String TABLE_USERS = "users";
@@ -62,6 +63,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         "amount_needed REAL NOT NULL, " +
                         "status TEXT DEFAULT 'PENDING', " +
                         "admin_note TEXT, " +
+                        "proof_path TEXT, " +
+                        "proof_name TEXT, " +
+                        "proof_mime TEXT, " +
                         "created_at DATETIME DEFAULT CURRENT_TIMESTAMP, " +
                         "FOREIGN KEY(beneficiary_id) REFERENCES users(user_id)" +
                         ")";
@@ -86,11 +90,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_DONATIONS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_REQUESTS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_USERS);
-
-        onCreate(db);
+        // Migrate step by step so existing users, requests and donations are kept
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE " + TABLE_REQUESTS + " ADD COLUMN proof_path TEXT");
+            db.execSQL("ALTER TABLE " + TABLE_REQUESTS + " ADD COLUMN proof_name TEXT");
+            db.execSQL("ALTER TABLE " + TABLE_REQUESTS + " ADD COLUMN proof_mime TEXT");
+        }
     }
 
     // Hash password using SHA-256
@@ -208,7 +213,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             int beneficiaryId,
             String title,
             String description,
-            double amountNeeded) {
+            double amountNeeded,
+            String proofPath,
+            String proofName,
+            String proofMime) {
 
         SQLiteDatabase db = this.getWritableDatabase();
 
@@ -219,6 +227,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("description", description);
         values.put("amount_needed", amountNeeded);
         values.put("status", "PENDING");
+        values.put("proof_path", proofPath);
+        values.put("proof_name", proofName);
+        values.put("proof_mime", proofMime);
 
         long result = db.insert(TABLE_REQUESTS, null, values);
 
@@ -274,10 +285,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("status", status);
         values.put("admin_note", adminNote);
 
+        // A request can only be approved if a proof document is attached
+        String where = "APPROVED".equals(status)
+                ? "request_id=? AND proof_path IS NOT NULL"
+                : "request_id=?";
+
         int result = db.update(
                 TABLE_REQUESTS,
                 values,
-                "request_id=?",
+                where,
                 new String[]{String.valueOf(requestId)}
         );
 
